@@ -1,0 +1,77 @@
+---
+title: "Support Vector Regression (SVR)"
+subtitle: "Robuste Vorhersagen für komplexe Daten"
+author: "Dein Name / Gruppe"
+format: 
+  revealjs:
+    theme: league
+    slide-number: true
+    transition: slide
+    embed-resources: true
+---
+
+## 1. Das Grundproblem: Regression
+
+* **Ziel:** Einen Zusammenhang in einer Punktewolke finden (z. B. Temperatur vs. Stromverbrauch).
+* **Normale Regression (Least Squares):** Versucht jeden Punkt exakt zu treffen.
+    * *Problem:* Ein einzelner Ausreißer (z.B. kaputter Sensor) verfälscht die gesamte Linie.
+* **SVR:** Ist "entspannter". Sie ignoriert Rauschen und sucht den *allgemeinen Trend*.
+
+
+
+---
+
+## 2. Das Herzstück: Der $\epsilon$-Schlauch
+
+* **Das Prinzip:** Ein unsichtbarer "Schlauch" ($2\epsilon$) liegt um die Regressionslinie.
+* **Fehlertoleranz:** Punkte innerhalb des Schlauchs verursachen **keinen Fehler** (Loss). Sie gelten als "nah genug".
+* **Bestrafung:** Nur Ausreißer *außerhalb* des Schlauchs werden als Fehler gewertet.
+* **Support Vektoren:** Die Punkte am Rand oder außerhalb, die die Linie definieren.
+* **Robustheit:** Das Modell bleibt bei kleinen Schwankungen (Rauschen) völlig ruhig.
+
+---
+
+## 3. Perfekt für Gebäude-Energie
+
+Warum SVR in der Gebäudetechnik glänzt:
+
+* **Robustheit:** Sensoren liefern oft "schmutzige" Daten (z.B. Thermometer in der direkten Sonne). SVR filtert das Rauschen weg.
+* **Nicht-Linearität:** Energieverbrauch ist selten eine Gerade (U-Form: Heizung bei Kälte, Klima bei Hitze).
+* **Kernel-Trick:** SVR kann Daten in höherdimensionale Räume projizieren, um komplexe Kurven abzubilden.
+
+---
+
+## 4. Die Geheimwaffen (Hyperparameter)
+
+| Parameter | Bedeutung | Effekt |
+| :--- | :--- | :--- |
+| **Kernel** | Transformationsart | `rbf` erlaubt komplexe Kurven. |
+| **C** | Regularisierung | Hohes $C$ = strenge Fehlervorgabe. |
+| **$\epsilon$** | Schlauchbreite | Größeres $\epsilon$ = toleranteres Modell. |
+
+---
+
+## 5. Beispiel aus dem Alltag: Wasserverbrauch
+
+* **Szenario:** Wasserverbrauch einer Schule.
+* **Das Problem:** Ein offener Wasserhahn erzeugt einen riesigen Ausreißer.
+* **Regression vs. SVR:**
+    * *Normale Regression:* Hebt die Prognose für die Zukunft an (Fehler!).
+    * *SVR:* Erkennt den Ausreißer als Fehler, ignoriert ihn für den Trend und bleibt bei der stabilen, korrekten Prognose.
+
+---
+
+## 6. Code-Umsetzung (Sklearn)
+
+```python
+# 1. Daten skalieren (Essentiell!)
+scaler_X = StandardScaler()
+X_scaled = scaler_X.fit_transform(X)
+
+# 2. Modell definieren
+# 'rbf' für Kurven, 'C' für Strafe, 'epsilon' für Schlauchbreite
+model = SVR(kernel='rbf', C=100, epsilon=0.1)
+
+# 3. Training & Vorhersage
+model.fit(X_scaled, y_scaled)
+predictions = model.predict(X_scaled)
