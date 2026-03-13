@@ -4,7 +4,6 @@ subtitle: "Robuste Vorhersagen für komplexe Daten"
 author: "Dein Name / Gruppe"
 format: 
   revealjs:
-    theme: league
     slide-number: true
     transition: slide
     embed-resources: true
