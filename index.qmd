@@ -1,76 +1,167 @@
 ---
 title: "Support Vector Regression (SVR)"
 subtitle: "Robuste Vorhersagen für komplexe Daten"
-author: "Dein Name / Gruppe"
+author: "Luca Gruber, Mario Harrer / SVR"
 format: 
   revealjs:
+    theme: white
+    highlight-style: dracula
+    code-line-numbers: true
+    code-copy: true
     slide-number: true
     transition: slide
     embed-resources: true
+execute:
+  echo: true
 ---
 
 ## 1. Das Grundproblem: Regression
 
-* **Ziel:** Einen Zusammenhang in einer Punktewolke finden (z. B. Temperatur vs. Stromverbrauch).
-* **Normale Regression (Least Squares):** Versucht jeden Punkt exakt zu treffen.
-    * *Problem:* Ein einzelner Ausreißer (z.B. kaputter Sensor) verfälscht die gesamte Linie.
+* **Ziel:** Einen Zusammenhang in einer Punktewolke finden.
+* **Lineare Regression:** Versucht jeden Punkt exakt zu treffen.
 * **SVR:** Ist "entspannter". Sie ignoriert Rauschen und sucht den *allgemeinen Trend*.
-
-
+![](test.png)
 
 ---
 
 ## 2. Das Herzstück: Der $\epsilon$-Schlauch
 
+::: {.columns}
+
+::: {.column width="60%"}
+
 * **Das Prinzip:** Ein unsichtbarer "Schlauch" ($2\epsilon$) liegt um die Regressionslinie.
-* **Fehlertoleranz:** Punkte innerhalb des Schlauchs verursachen **keinen Fehler** (Loss). Sie gelten als "nah genug".
-* **Bestrafung:** Nur Ausreißer *außerhalb* des Schlauchs werden als Fehler gewertet.
-* **Support Vektoren:** Die Punkte am Rand oder außerhalb, die die Linie definieren.
-* **Robustheit:** Das Modell bleibt bei kleinen Schwankungen (Rauschen) völlig ruhig.
+* **Fehlertoleranz:** Punkte innerhalb des Schlauchs verursachen **keinen Fehler**.
+* **Robustheit:** Das Modell bleibt bei kleinen Schwankungen ruhig.
+:::
+
+::: {.column width="40%"}
+![](test.png){width="100%"}
+:::
+
+:::
+
 
 ---
 
-## 3. Perfekt für Gebäude-Energie
+## 3. Case Study: Gebäude-Energie {.smaller}
 
-Warum SVR in der Gebäudetechnik glänzt:
+:::: {.columns}
 
-* **Robustheit:** Sensoren liefern oft "schmutzige" Daten (z.B. Thermometer in der direkten Sonne). SVR filtert das Rauschen weg.
-* **Nicht-Linearität:** Energieverbrauch ist selten eine Gerade (U-Form: Heizung bei Kälte, Klima bei Hitze).
-* **Kernel-Trick:** SVR kann Daten in höherdimensionale Räume projizieren, um komplexe Kurven abzubilden.
+::: {.column width="60%"}
+### Herausforderung: "Schmutzige" Daten
+* **Volatilität:** Energieverbrauch schwankt stark durch Wetter und Belegung.
+* **Messfehler:** Ein Sensor in der direkten Sonne liefert Extremwerte (z. B. 45°C statt 22°C).
+* **Problem:** Klassische Modelle würden durch diese Ausreißer stark verfälscht.
+
+:::
+
+::::
+
+
+## 4. Die Mathematik dahinter {.smaller}
+
+SVR löst ein Optimierungsproblem. Es balanciert zwei Ziele:
+
+* **1. Flachheit:** Die Linie soll so "einfach" wie möglich sein ($\min \frac{1}{2} \|w\|^2$).
+* **2. Präzision:** Fehler außerhalb des Schlauchs werden über "Slack-Variablen" ($\xi$) bestraft.
+
+* **Die Formel:**
+$$\min \frac{1}{2} \|w\|^2 + C \sum_{i=1}^{n} (\xi_i + \xi_i^*)$$
+
+* Nur Punkte auf oder außerhalb des Schlauchrandes (**Support Vektoren**) beeinflussen die Position der Linie. Alle Punkte "drinnen" sind für die Berechnung irrelevant.
 
 ---
 
-## 4. Die Geheimwaffen (Hyperparameter)
+## 5. Die "Geheimwaffen" (Hyperparameter) {.smaller}
 
-| Parameter | Bedeutung | Effekt |
+| Parameter | Bedeutung | Mathematischer Effekt |
 | :--- | :--- | :--- |
-| **Kernel** | Transformationsart | `rbf` erlaubt komplexe Kurven. |
-| **C** | Regularisierung | Hohes $C$ = strenge Fehlervorgabe. |
-| **$\epsilon$** | Schlauchbreite | Größeres $\epsilon$ = toleranteres Modell. |
+| **Kernel** | Transformationsart | `rbf` (Standard) erlaubt komplexe, wellenförmige Muster. |
+| **C** | Regularisierung | Hohes $C$: Fehler werden teuer (Gefahr von Overfitting). |
+| **$\epsilon$** | Schlauchbreite | Größeres $\epsilon$: Modell wird "ignoranter" und glatter. |
+
 
 ---
 
-## 5. Beispiel aus dem Alltag: Wasserverbrauch
+## 6. Code-Umsetzung (Sklearn) {.smaller}
 
-* **Szenario:** Wasserverbrauch einer Schule.
-* **Das Problem:** Ein offener Wasserhahn erzeugt einen riesigen Ausreißer.
-* **Regression vs. SVR:**
-    * *Normale Regression:* Hebt die Prognose für die Zukunft an (Fehler!).
-    * *SVR:* Erkennt den Ausreißer als Fehler, ignoriert ihn für den Trend und bleibt bei der stabilen, korrekten Prognose.
+Hier ist die Implementierung mit einem künstlichen Ausreißer:
+```{.python}
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.svm import SVR
+from sklearn.linear_model import LinearRegression```
 
----
+# 1. Daten erstellen
+np.random.seed(42)
+X = np.sort(5 * np.random.rand(40, 1), axis=0)
+y = np.sin(X).ravel() + np.random.normal(0, 0.2, X.shape[0])
+y[35] = 5.0 
 
-## 6. Code-Umsetzung (Sklearn)
+# 2. Modelle trainieren
+svr = SVR(kernel='rbf', C=1.0, epsilon=0.2)
+lin_reg = LinearRegression()
 
-```python
-# 1. Daten skalieren (Essentiell!)
-scaler_X = StandardScaler()
-X_scaled = scaler_X.fit_transform(X)
+svr.fit(X, y)
+lin_reg.fit(X, y)
 
-# 2. Modell definieren
-# 'rbf' für Kurven, 'C' für Strafe, 'epsilon' für Schlauchbreite
-model = SVR(kernel='rbf', C=100, epsilon=0.1)
+# 3. Vorhersagen
+y_pred_svr = svr.predict(X)
+y_pred_lin = lin_reg.predict(X)
 
-# 3. Training & Vorhersage
-model.fit(X_scaled, y_scaled)
-predictions = model.predict(X_scaled)
+# 4. Visualisierung
+plt.scatter(X, y, color='black', label='Daten mit Ausreißer')
+plt.plot(X, y_pred_svr, color='blue', lw=2, label='SVR (Robust)')
+plt.plot(X, y_pred_lin, color='red', lw=2, linestyle='--', label='Lineare Regression (Anfällig)')
+plt.legend()
+plt.title('Der Vergleich: Warum SVR robuster ist')
+plt.show()
+
+```
+
+## 7. Ergebnis des Codes
+
+![](Ergebnis1.png)
+
+## 8. Code-Umsetzung (Epsilon/C- Veränderung) {.smaller}
+```{.python}
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.svm import SVR
+
+# Daten erzeugen
+np.random.seed(42)
+X = np.sort(5 * np.random.rand(40, 1), axis=0)
+y = np.sin(X).ravel() + np.random.normal(0, 0.1, X.shape[0])
+
+# Konfigurationen für den Vergleich
+configs = [
+    {'C': 1.0, 'epsilon': 0.2, 'label': 'Standard (C=1, eps=0.2)'},
+    {'C': 1.0, 'epsilon': 0.8, 'label': 'Großes Epsilon (eps=0.8)'},
+    {'C': 100, 'epsilon': 0.1, 'label': 'Hohes C (C=100, eps=0.1)'}
+]
+
+plt.figure(figsize=(15, 5))
+
+for i, cfg in enumerate(configs):
+    model = SVR(kernel='rbf', C=cfg['C'], epsilon=cfg['epsilon'])
+    model.fit(X, y)
+    y_pred = model.predict(X)
+
+    plt.subplot(1, 3, i+1)
+    plt.scatter(X, y, color='darkorange', label='Daten')
+    plt.plot(X, y_pred, color='navy', lw=2, label='SVR-Trend')
+    plt.title(cfg['label'])
+    plt.legend()
+
+plt.tight_layout()
+plt.show()
+
+```
+
+## 9. Ergebnisse
+![](Ergebnis2.png)
+
+## Vielen Dank für eure Aufmerksamkeit
+
